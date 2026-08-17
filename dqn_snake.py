@@ -45,3 +45,50 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image, ImageDraw
+
+rng = np.random.default_rng(0)
+
+
+# ---------------------------------------------------------------------------
+# Snake environment
+# ---------------------------------------------------------------------------
+UP, DOWN, LEFT, RIGHT = 0, 1, 2, 3
+DIR_VECS = {UP:(0,-1), DOWN:(0,1), LEFT:(-1,0), RIGHT:(1,0)}
+
+class SnakeEnv:
+    def __init__(self, grid=12):
+        self.grid = grid
+        self.reset()
+
+    def reset(self):
+        c = self.grid // 2
+        self.snake = [(c,c), (c-1,c), (c-2,c)]
+        self.direction = RIGHT
+        self.food = self._place_food()
+        self.steps_since_food = 0
+        self.score = 0
+        self.done = False
+        return self.get_state()
+
+    def _place_food(self):
+        while True:
+            p = (int(rng.integers(0,self.grid)), int(rng.integers(0,self.grid)))
+            if p not in self.snake:
+                return p
+
+    def _danger_at(self, pos):
+        x,y = pos
+        if x<0 or x>=self.grid or y<0 or y>=self.grid: return True
+        if pos in self.snake[:-1]: return True
+        return False
+
+    def get_state(self):
+        head = self.snake[0]
+        dx,dy = DIR_VECS[self.direction]
+        # relative directions: straight, right-turn, left-turn
+        straight = (head[0]+dx, head[1]+dy)
+        right_dir = self._turn(self.direction, +1)
+        left_dir = self._turn(self.direction, -1)
+        rdx,rdy = DIR_VECS[right_dir]; ldx,ldy = DIR_VECS[left_dir]
+        right_cell = (head[0]+rdx, head[1]+rdy)
+        left_cell = (head[0]+ldx, head[1]+ldy)
