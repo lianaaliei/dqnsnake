@@ -92,3 +92,49 @@ class SnakeEnv:
         rdx,rdy = DIR_VECS[right_dir]; ldx,ldy = DIR_VECS[left_dir]
         right_cell = (head[0]+rdx, head[1]+rdy)
         left_cell = (head[0]+ldx, head[1]+ldy)
+
+        state = [
+            float(self._danger_at(straight)),
+            float(self._danger_at(right_cell)),
+            float(self._danger_at(left_cell)),
+            float(self.direction==UP), float(self.direction==DOWN),
+            float(self.direction==LEFT), float(self.direction==RIGHT),
+            float(self.food[1] < head[1]),  # food up
+            float(self.food[1] > head[1]),  # food down
+            float(self.food[0] < head[0]),  # food left
+            float(self.food[0] > head[0]),  # food right
+        ]
+        return np.array(state, dtype=float)
+
+    @staticmethod
+    def _turn(direction, delta):
+        order = [UP,RIGHT,DOWN,LEFT]
+        i = order.index(direction)
+        return order[(i+delta) % 4]
+
+    def step(self, action):
+        # action: 0=straight, 1=right turn, 2=left turn
+        if action==1: self.direction = self._turn(self.direction,+1)
+        elif action==2: self.direction = self._turn(self.direction,-1)
+
+        dx,dy = DIR_VECS[self.direction]
+        head = self.snake[0]
+        new_head = (head[0]+dx, head[1]+dy)
+
+        self.steps_since_food += 1
+        reward = -0.01
+        self.done = False
+
+        if self._danger_at(new_head) or self.steps_since_food > 100 + 8*len(self.snake):
+            self.done = True
+            reward = -10
+            return self.get_state(), reward, self.done
+
+        self.snake.insert(0, new_head)
+        if new_head == self.food:
+            self.score += 1
+            reward = 10
+            self.steps_since_food = 0
+            self.food = self._place_food()
+        else:
+            self.snake.pop()
