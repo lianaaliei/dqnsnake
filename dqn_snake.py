@@ -138,3 +138,42 @@ class SnakeEnv:
             self.food = self._place_food()
         else:
             self.snake.pop()
+
+        return self.get_state(), reward, self.done
+
+
+# ---------------------------------------------------------------------------
+# From-scratch neural network (Dense + Adam), used as the Q-function
+# ---------------------------------------------------------------------------
+class Dense:
+    def __init__(self, n_in, n_out):
+        self.W = rng.normal(0, math.sqrt(2.0/n_in), (n_in,n_out))
+        self.b = np.zeros(n_out)
+        self.mW=np.zeros_like(self.W); self.vW=np.zeros_like(self.W)
+        self.mb=np.zeros_like(self.b); self.vb=np.zeros_like(self.b)
+        self.x = None
+
+    def forward(self,x):
+        self.x = x
+        return x@self.W + self.b
+
+    def backward(self, dout):
+        self.dW = self.x.T @ dout
+        self.db = dout.sum(axis=0)
+        return dout @ self.W.T
+
+    def step(self, lr, t, beta1=0.9, beta2=0.999, eps=1e-8):
+        for p,g,m_attr,v_attr in (("W",self.dW,"mW","vW"),("b",self.db,"mb","vb")):
+            m=getattr(self,m_attr); v=getattr(self,v_attr)
+            m[:] = beta1*m+(1-beta1)*g
+            v[:] = beta2*v+(1-beta2)*(g**2)
+            mh = m/(1-beta1**t); vh = v/(1-beta2**t)
+            setattr(self,p, getattr(self,p) - lr*mh/(np.sqrt(vh)+eps))
+
+    def clone(self):
+        d = Dense.__new__(Dense)
+        d.W = self.W.copy(); d.b = self.b.copy()
+        return d
+
+    def forward_frozen(self,x):
+        return x@self.W + self.b
