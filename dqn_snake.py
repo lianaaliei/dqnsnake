@@ -177,3 +177,47 @@ class Dense:
 
     def forward_frozen(self,x):
         return x@self.W + self.b
+
+
+class ReLU:
+    def forward(self,x):
+        self.mask = x>0
+        return x*self.mask
+    def backward(self,dout):
+        return dout*self.mask
+    def step(self,*a,**k): pass
+
+
+class QNetwork:
+    def __init__(self, n_in, n_hidden, n_out):
+        self.l1 = Dense(n_in,n_hidden)
+        self.r1 = ReLU()
+        self.l2 = Dense(n_hidden,n_hidden)
+        self.r2 = ReLU()
+        self.l3 = Dense(n_hidden,n_out)
+        self.t = 0
+
+    def forward(self,x):
+        h = self.r1.forward(self.l1.forward(x))
+        h = self.r2.forward(self.l2.forward(h))
+        return self.l3.forward(h)
+
+    def backward(self, dout):
+        d = self.l3.backward(dout)
+        d = self.l2.backward(self.r2.backward(d))
+        d = self.l1.backward(self.r1.backward(d))
+
+    def update(self, lr):
+        self.t += 1
+        for layer in (self.l1,self.l2,self.l3):
+            layer.step(lr,self.t)
+
+    def clone_frozen(self):
+        clone = QNetwork.__new__(QNetwork)
+        clone.l1 = self.l1.clone(); clone.l2 = self.l2.clone(); clone.l3 = self.l3.clone()
+        return clone
+
+    def forward_frozen(self,x):
+        h = np.maximum(0, x@self.l1.W + self.l1.b)
+        h = np.maximum(0, h@self.l2.W + self.l2.b)
+        return h@self.l3.W + self.l3.b
