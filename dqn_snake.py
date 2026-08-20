@@ -265,3 +265,47 @@ class DQNAgent:
         q_next = self.target.forward_frozen(next_states)
         max_q_next = q_next.max(axis=1)
         targets = rewards + self.gamma * max_q_next * (~dones)
+
+        q_pred = self.q.forward(states)
+        loss = np.mean((q_pred[np.arange(len(batch)),actions] - targets)**2)
+
+        grad = np.zeros_like(q_pred)
+        grad[np.arange(len(batch)), actions] = 2*(q_pred[np.arange(len(batch)),actions] - targets)/len(batch)
+        self.q.backward(grad)
+        self.q.update(self.lr)
+        return loss
+
+    def decay_epsilon(self):
+        self.epsilon = max(self.eps_min, self.epsilon*self.eps_decay)
+
+
+# ---------------------------------------------------------------------------
+# Training loop
+# ---------------------------------------------------------------------------
+def train(episodes, grid=12, out_prefix="dqn_snake"):
+    env = SnakeEnv(grid=grid)
+    agent = DQNAgent()
+
+    scores, avg_losses = [], []
+    target_sync_every = 8
+
+    for ep in range(episodes):
+        state = env.reset()
+        done = False
+        ep_losses = []
+        while not done:
+            action = agent.act(state)
+            next_state, reward, done = env.step(action)
+            agent.remember(state, action, reward, next_state, done)
+            loss = agent.train_step()
+            if loss is not None: ep_losses.append(loss)
+            state = next_state
+        agent.decay_epsilon()
+        if ep % target_sync_every == 0:
+            agent.sync_target()
+
+        scores.append(env.score)
+        avg_losses.append(np.mean(ep_losses) if ep_losses else 0)
+        if ep % 20 == 0 or ep == episodes-1:
+            recent = np.mean(scores[-20:])
+            print(f"  episode {ep+1}/{episodes}  score={env.score}  avg(last20)={recent:.2f}  eps={agent.epsilon:.3f}")
