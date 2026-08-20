@@ -221,3 +221,47 @@ class QNetwork:
         h = np.maximum(0, x@self.l1.W + self.l1.b)
         h = np.maximum(0, h@self.l2.W + self.l2.b)
         return h@self.l3.W + self.l3.b
+
+
+# ---------------------------------------------------------------------------
+# DQN agent: epsilon-greedy + experience replay + target network
+# ---------------------------------------------------------------------------
+class DQNAgent:
+    def __init__(self, state_dim=11, n_actions=3, hidden=64, gamma=0.92,
+                 lr=0.0008, buffer_size=20000, batch_size=256):
+        self.q = QNetwork(state_dim, hidden, n_actions)
+        self.target = self.q.clone_frozen()
+        self.gamma = gamma
+        self.lr = lr
+        self.buffer = deque(maxlen=buffer_size)
+        self.batch_size = batch_size
+        self.n_actions = n_actions
+        self.epsilon = 1.0
+        self.eps_min = 0.02
+        self.eps_decay = 0.996
+
+    def act(self, state):
+        if rng.random() < self.epsilon:
+            return int(rng.integers(0, self.n_actions))
+        q = self.q.forward(state[None,:])
+        return int(np.argmax(q[0]))
+
+    def remember(self, s,a,r,s2,done):
+        self.buffer.append((s,a,r,s2,done))
+
+    def sync_target(self):
+        self.target = self.q.clone_frozen()
+
+    def train_step(self):
+        if len(self.buffer) < self.batch_size:
+            return None
+        batch = random.sample(self.buffer, self.batch_size)
+        states = np.array([b[0] for b in batch])
+        actions = np.array([b[1] for b in batch])
+        rewards = np.array([b[2] for b in batch])
+        next_states = np.array([b[3] for b in batch])
+        dones = np.array([b[4] for b in batch])
+
+        q_next = self.target.forward_frozen(next_states)
+        max_q_next = q_next.max(axis=1)
+        targets = rewards + self.gamma * max_q_next * (~dones)
