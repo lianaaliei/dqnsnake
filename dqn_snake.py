@@ -353,3 +353,46 @@ def render_demo(agent, grid, out_prefix, cell=28, max_steps=400):
             draw.rectangle([sx*cell+2,34+sy*cell+2,sx*cell+cell-2,34+sy*cell+cell-2], fill=c)
         draw.text((8,8), f"score {env.score}", fill=(255,226,126))
         frames.append(img)
+
+        action = agent.act(state)
+        state, reward, done = env.step(action)
+        if done:
+            frames.extend([frames[-1]]*6)
+            break
+
+    agent.epsilon = old_eps
+    gif_path = f"{out_prefix}_demo.gif"
+    frames[0].save(gif_path, save_all=True, append_images=frames[1:], duration=90, loop=0)
+    return gif_path, env.score
+
+
+def main():
+    parser = argparse.ArgumentParser(description="DQN Snake — from-scratch reinforcement learning")
+    parser.add_argument("--episodes", type=int, default=400)
+    parser.add_argument("--grid", type=int, default=12)
+    parser.add_argument("--out", default="dqn_snake")
+    args = parser.parse_args()
+
+    print(f"Training DQN agent on {args.grid}x{args.grid} Snake for {args.episodes} episodes...")
+    agent, scores, losses = train(args.episodes, grid=args.grid, out_prefix=args.out)
+
+    progress_path = f"{args.out}_progress.png"
+    plot_progress(scores, progress_path)
+    print(f"Saved {progress_path}")
+    print(f"Best score: {max(scores)}, last-20 average: {np.mean(scores[-20:]):.2f}")
+
+    # play a few demo games, keep the best one
+    best_gif, best_score = None, -1
+    for trial in range(5):
+        gif_path, score = render_demo(agent, args.grid, f"{args.out}_trial{trial}")
+        print(f"  demo trial {trial}: score {score}")
+        if score > best_score:
+            best_score = score
+            best_gif = gif_path
+    import shutil
+    shutil.copy(best_gif, f"{args.out}_demo.gif")
+    print(f"Best demo score: {best_score} -> saved as {args.out}_demo.gif")
+
+
+if __name__ == "__main__":
+    main()
