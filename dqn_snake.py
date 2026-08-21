@@ -309,3 +309,47 @@ def train(episodes, grid=12, out_prefix="dqn_snake"):
         if ep % 20 == 0 or ep == episodes-1:
             recent = np.mean(scores[-20:])
             print(f"  episode {ep+1}/{episodes}  score={env.score}  avg(last20)={recent:.2f}  eps={agent.epsilon:.3f}")
+
+    return agent, scores, avg_losses
+
+
+def plot_progress(scores, out_path):
+    window = 20
+    smooth = np.convolve(scores, np.ones(window)/window, mode='valid')
+    fig, ax = plt.subplots(figsize=(9,5))
+    fig.patch.set_facecolor('#0B0F19'); ax.set_facecolor('#131a2b')
+    ax.plot(scores, color='#3d4460', linewidth=0.8, label='score per episode')
+    ax.plot(range(window-1,len(scores)), smooth, color='#22D3EE', linewidth=2.2, label=f'{window}-episode moving average')
+    ax.set_xlabel('Episode', color='white'); ax.set_ylabel('Score (food eaten)', color='white')
+    ax.set_title('DQN Snake — Learning Progress', color='white', fontsize=14)
+    ax.tick_params(colors='white')
+    for s in ax.spines.values(): s.set_color('#333a4d')
+    leg = ax.legend(facecolor='#131a2b', labelcolor='white')
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=130, facecolor='#0B0F19')
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# Render a demo game played by the trained agent
+# ---------------------------------------------------------------------------
+def render_demo(agent, grid, out_prefix, cell=28, max_steps=400):
+    env = SnakeEnv(grid=grid)
+    state = env.reset()
+    frames = []
+    old_eps = agent.epsilon
+    agent.epsilon = 0.0  # fully greedy for the demo
+
+    for _ in range(max_steps):
+        img = Image.new('RGB', (grid*cell, grid*cell+34), (10,12,20))
+        draw = ImageDraw.Draw(img)
+        for i in range(grid+1):
+            draw.line([(i*cell,34),(i*cell,34+grid*cell)], fill=(22,26,38))
+            draw.line([(0,34+i*cell),(grid*cell,34+i*cell)], fill=(22,26,38))
+        fx,fy = env.food
+        draw.ellipse([fx*cell+4,34+fy*cell+4,fx*cell+cell-4,34+fy*cell+cell-4], fill=(255,110,130))
+        for i,(sx,sy) in enumerate(env.snake):
+            c = (126,249,255) if i==0 else (60,180,200)
+            draw.rectangle([sx*cell+2,34+sy*cell+2,sx*cell+cell-2,34+sy*cell+cell-2], fill=c)
+        draw.text((8,8), f"score {env.score}", fill=(255,226,126))
+        frames.append(img)
