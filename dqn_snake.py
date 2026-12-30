@@ -1,9 +1,9 @@
 """
-DQN Snake — Reinforcement Learning From Scratch
+DQN Snake: Reinforcement Learning From Scratch
 ==================================================
 A Deep Q-Network agent that learns to play Snake through nothing but trial,
-error, and reward — no supervised labels, no PyTorch, no TensorFlow, no
-OpenAI Gym. The neural network (forward + backward pass), the Bellman
+error, and reward, no supervised labels, no PyTorch, no TensorFlow, no
+Gym. The neural network (forward + backward pass), the Bellman
 update, the experience replay buffer, and the target network are all
 hand-implemented with just numpy.
 
@@ -19,7 +19,7 @@ ideas, all implemented here:
   - Experience replay: instead of learning from moves in the order they
     happened (highly correlated, unstable), store thousands of past
     (state, action, reward, next_state) transitions and train on random
-    batches — this alone is a large part of why DQN actually converges
+    batches: this alone is a large part of why DQN actually converges
   - A target network: a slow-moving copy of the Q-network used to compute
     TD-targets, updated only periodically. Without this, the network is
     chasing a constantly-moving target and tends to diverge
