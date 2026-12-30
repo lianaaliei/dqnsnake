@@ -321,7 +321,7 @@ def plot_progress(scores, out_path):
     ax.plot(scores, color='#3d4460', linewidth=0.8, label='score per episode')
     ax.plot(range(window-1,len(scores)), smooth, color='#22D3EE', linewidth=2.2, label=f'{window}-episode moving average')
     ax.set_xlabel('Episode', color='white'); ax.set_ylabel('Score (food eaten)', color='white')
-    ax.set_title('DQN Snake — Learning Progress', color='white', fontsize=14)
+    ax.set_title('DQN Snake · Learning Progress', color='white', fontsize=14)
     ax.tick_params(colors='white')
     for s in ax.spines.values(): s.set_color('#333a4d')
     leg = ax.legend(facecolor='#131a2b', labelcolor='white')
@@ -367,7 +367,7 @@ def render_demo(agent, grid, out_prefix, cell=28, max_steps=400):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="DQN Snake — from-scratch reinforcement learning")
+    parser = argparse.ArgumentParser(description="DQN Snake · from-scratch reinforcement learning")
     parser.add_argument("--episodes", type=int, default=400)
     parser.add_argument("--grid", type=int, default=12)
     parser.add_argument("--out", default="dqn_snake")
